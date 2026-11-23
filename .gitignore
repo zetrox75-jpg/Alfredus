@@ -5,6 +5,9 @@
 3_src_driver/x64/
 3_src_driver/driver.sys
 
+# Graphify generated output
+graphify-out/
+
 # Runtime output
 1_run/*.log
 1_run/robrun_runtime.txt
