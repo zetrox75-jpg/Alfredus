@@ -47,8 +47,8 @@ static HRESULT g_start_error = S_OK;
 static HWND    g_prev_fg = NULL;
 static POINT   g_drag_origin= {0,0};   /* Window position at the start of a drag. */
 
-static const int WIN_W = 976;
-static const int WIN_H = 640;
+static const int WIN_W = 1180;
+static const int WIN_H = 720;
 
 static void menu_log(const char* stage, HRESULT hr) {
     if (FILE* f = fopen("wv2_error.log", "a")) {
