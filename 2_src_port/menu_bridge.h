@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 #define BR_MAGIC 0x57444D31u
-#define BR_VERSION 16u
+#define BR_VERSION 17u
 #define BR_COLOR_COUNT 15
 
 /* Shared schema for the WebView, defaults and on-disk settings.
@@ -68,7 +68,8 @@ extern "C" {
     X(instant_loot, 0, 0, 1) \
     X(show_cargo, 0, 0, 1) \
     X(show_occupied_hiding, 0, 0, 1) \
-    X(show_cash, 0, 0, 1)
+    X(show_cash, 0, 0, 1) \
+    X(skin_changer, 0, 0, 1)
 
 typedef struct BR_Config {
     unsigned int magic, version;

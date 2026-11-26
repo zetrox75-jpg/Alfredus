@@ -20,6 +20,7 @@
 #include "rr_game.h"
 #include "rr_mem.h"
 #include "rr_unity.h"
+#include "rr_skin.h"
 
 /* Include the COM declarations before the WebView2 SDK header. */
 #include <objbase.h>
@@ -187,6 +188,15 @@ static HRESULT STDMETHODCALLTYPE msg_cb(ICoreWebView2* sender,
     }
     else if(cmd=="close"){
         br_set_menu_visible(0);
+    }
+    else if (cmd == "skin") {
+        /* skin:<slot>:<id> — set wanted skin for a slot. Empty id clears. */
+        size_t c2 = body.find(':');
+        if (c2 != std::string::npos) {
+            int slot = atoi(body.substr(0, c2).c_str());
+            std::string id = body.substr(c2 + 1);
+            skin_set_wanted(slot, id.c_str());
+        }
     }
     else if (cmd == "hello") {
         if (!g_page_ready) menu_log("embedded menu ready", S_OK);
@@ -364,6 +374,11 @@ static DWORD WINAPI menu_thread(LPVOID){
         if(g_wv && now-last_telem>500){
             last_telem=now;
             wv_send("telem:"+build_telem_json(b));
+            if(b->skin_changer){
+                static char skinbuf[32768];
+                skin_build_json(skinbuf,sizeof(skinbuf));
+                wv_send(std::string("skins:")+skinbuf);
+            }
         }
         /* Wake for input immediately instead of leaving messages queued until
            the fixed sleep ends. The timeout still services telemetry. */

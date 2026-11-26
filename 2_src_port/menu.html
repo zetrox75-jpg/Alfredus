@@ -377,6 +377,10 @@ body[data-preview="1"] #preview{display:inline-block}
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2c2.6 3.1 4.1 4.8 4.1 6.7a4.1 4.1 0 0 1-8.2 0c0-1.9 1.5-3.6 4.1-6.7Z"/></svg>
         Colors
       </button>
+      <button type="button" role="tab" data-tab="skins" aria-selected="false" aria-controls="skins" tabindex="-1">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h10v8H3z"/><path d="M5.5 4.5V3M10.5 4.5V3M3 7.5h10"/></svg>
+        Skins
+      </button>
     </nav>
 
     <main id="pages">
@@ -622,6 +626,27 @@ body[data-preview="1"] #preview{display:inline-block}
         </div>
       </section>
 
+      <!-- Skins. -->
+      <section id="skins" role="tabpanel" aria-label="Skins" hidden>
+        <div class="phead">
+          <h1>Skin Changer</h1>
+          <p>Client-side only. Other players see your real skins.</p>
+        </div>
+        <div class="grid">
+          <article class="card">
+            <h2>Settings</h2>
+            <div class="rows">
+              <label class="row"><span>Enable skin changer</span><input type="checkbox" data-key="skin_changer"><i class="sw"></i></label>
+            </div>
+            <p id="skin-status">Enable and join a match to see available skins.</p>
+          </article>
+          <article class="card" id="skin-slots-card" style="display:none">
+            <h2>Cosmetics</h2>
+            <div class="rows" id="skin-slots"></div>
+          </article>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -827,6 +852,55 @@ function applyTelem(state) {
   $("los").dataset.bad = state.los === 1 ? "1" : "0";
 }
 
+/* Skin changer. */
+function applySkins(data) {
+  const card = $("skin-slots-card");
+  const container = $("skin-slots");
+  const statusEl = $("skin-status");
+  if (!data.valid) {
+    const reason = (data.slots && data.slots[0] && data.slots[0].status) || "Waiting...";
+    card.style.display = "none";
+    statusEl.textContent = reason;
+    return;
+  }
+  card.style.display = "";
+  statusEl.textContent = data.female ? "Character: Female" : "Character: Male";
+  const slots = data.slots || [];
+  for (let i = 0; i < slots.length; i++) {
+    const s = slots[i];
+    let row = $("sk-" + i);
+    if (!row) {
+      row = document.createElement("div");
+      row.id = "sk-" + i;
+      row.className = "srow";
+      row.innerHTML = '<span class="top"><span></span><small></small></span><select></select>';
+      container.appendChild(row);
+    }
+    row.querySelector(".top > span").textContent = s.name;
+    row.querySelector("small").textContent = s.status || "";
+    const sel = row.querySelector("select");
+    const opts = s.options || [];
+    const wanted = s.wanted || "";
+    if (sel.options.length !== opts.length + 1) {
+      sel.innerHTML = "";
+      const def = document.createElement("option");
+      def.value = "";
+      def.textContent = "Real item (no change)";
+      sel.appendChild(def);
+      for (const item of opts) {
+        const opt = document.createElement("option");
+        const id = typeof item === "string" ? item : item.id;
+        const label = (typeof item === "object" && item.name) ? item.name : id;
+        opt.value = id;
+        opt.textContent = label;
+        sel.appendChild(opt);
+      }
+    }
+    sel.value = wanted;
+    sel.onchange = function() { send("skin:" + i + ":" + this.value); };
+  }
+}
+
 bridge && bridge.addEventListener("message", event => {
   const data = String(event.data || "");
   const cut = data.indexOf(":");
@@ -839,6 +913,9 @@ bridge && bridge.addEventListener("message", event => {
   }
   if (kind === "telem") {
     try { applyTelem(JSON.parse(payload)); } catch (error) { /* ignore malformed telemetry */ }
+  }
+  if (kind === "skins") {
+    try { applySkins(JSON.parse(payload)); } catch (error) { /* ignore */ }
   }
 });
 

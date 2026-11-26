@@ -46,6 +46,8 @@ static void dlog(const char* fmt, ...) {
 #include "rr_cham_coherence.h"
 #include "rr_world_marker_select.h"
 #include "rr_hiding.h"
+#define RR_SKIN_OWNER
+#include "rr_skin.h"
 
 /* These fields are read as packed XYZ triples below. A new SDK layout must
  * fail compilation rather than silently keep using a twelve-byte read. */
@@ -2163,6 +2165,10 @@ static DWORD WINAPI scan_worker(LPVOID p) {
                 last_reveal_inst = 0;
             }
         }
+
+        /* ---- Skin changer ---- */
+        if (PL(g_battle))
+            skin_tick(g_battle, br_get()->skin_changer);
 
         if ((br_get()->show_containers || br_get()->show_doors || br_get()->show_dropped_loot || br_get()->show_vehicle_loot || br_get()->show_cargo || br_get()->show_cash) && now - last_markers_scan >= 2000) {
             last_markers_scan = now;
