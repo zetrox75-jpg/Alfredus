@@ -154,15 +154,16 @@ static void fail(const wchar_t* fmt, ...) {
     log_add(L"FAILED: %s", buf);
     if (g_wnd) SetWindowTextW(g_status, L"Failed. See the message.");
     pump();
-    MessageBoxW(g_wnd, buf, L"Felonious Funnery", MB_ICONERROR | MB_OK | MB_SETFOREGROUND);
+    MessageBoxW(g_wnd, buf, L"Alfredus", MB_ICONERROR | MB_OK | MB_SETFOREGROUND);
     ExitProcess(1);
 }
 
-/* Brand palette (Felonious Funnery). */
-#define C_BG     RGB(8, 9, 13)
-#define C_SURF   RGB(16, 18, 24)
-#define C_LINE   RGB(42, 47, 60)
-#define C_LIME   RGB(165, 255, 54)
+/* Brand palette (Alfredus). */
+#define C_BG     RGB(4, 5, 7)
+#define C_SURF   RGB(10, 11, 16)
+#define C_LINE   RGB(35, 38, 47)
+#define C_LIME   RGB(255, 47, 58)
+#define C_RED    RGB(255, 47, 58)
 #define C_PURPLE RGB(155, 92, 255)
 #define C_INK    RGB(245, 245, 247)
 #define C_MUTE   RGB(146, 152, 165)
@@ -203,39 +204,55 @@ static void load_brand_fonts(void) {
                           CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Inter");
 }
 
-/* Hexagon emblem with the two F glyphs, drawn with GDI. */
-static void draw_emblem(HDC dc, int x, int y, int s) {
-    POINT p[6];
-    HBRUSH fb, oldb;
-    HPEN pen, oldp;
-    HFONT f, oldf;
-    p[0].x = x + s / 2;       p[0].y = y + 1;
-    p[1].x = x + s - 2;       p[1].y = y + s / 4;
-    p[2].x = x + s - 2;       p[2].y = y + 3 * s / 4;
-    p[3].x = x + s / 2;       p[3].y = y + s - 1;
-    p[4].x = x + 2;           p[4].y = y + 3 * s / 4;
-    p[5].x = x + 2;           p[5].y = y + s / 4;
-    fb = CreateSolidBrush(C_SURF);
-    pen = CreatePen(PS_SOLID, 2, C_LIME);
-    oldb = (HBRUSH)SelectObject(dc, fb);
-    oldp = (HPEN)SelectObject(dc, pen);
-    Polygon(dc, p, 6);
-    SelectObject(dc, oldb);
-    SelectObject(dc, oldp);
-    DeleteObject(fb);
-    DeleteObject(pen);
+/* Alfredus emblem: embedded 64x64 premultiplied-BGRA logo, alpha-blended. */
+#define EMBLEM_PX 64
+static HBITMAP g_emblem = NULL;
 
-    f = CreateFontW(-(s * 42 / 100), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET,
-                    OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
-                    DEFAULT_PITCH, L"Space Grotesk");
-    oldf = (HFONT)SelectObject(dc, f);
-    SetBkMode(dc, TRANSPARENT);
-    SetTextColor(dc, C_LIME);
-    TextOutW(dc, x + s * 16 / 100, y + s * 24 / 100, L"F", 1);
-    SetTextColor(dc, C_PURPLE);
-    TextOutW(dc, x + s * 43 / 100, y + s * 24 / 100, L"F", 1);
-    SelectObject(dc, oldf);
-    DeleteObject(f);
+static void load_emblem(void) {
+    HRSRC r;
+    HGLOBAL h;
+    void* data;
+    DWORD size;
+    BITMAPINFO bi;
+    void* bits = NULL;
+    HDC dc;
+    if (g_emblem) return;
+    r = FindResourceW(NULL, MAKEINTRESOURCEW(IDR_EMBLEM_BGRA), RT_RCDATA);
+    if (!r) return;
+    h = LoadResource(NULL, r);
+    if (!h) return;
+    data = LockResource(h);
+    size = SizeofResource(NULL, r);
+    if (!data || size < (DWORD)(EMBLEM_PX * EMBLEM_PX * 4)) return;
+    ZeroMemory(&bi, sizeof(bi));
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = EMBLEM_PX;
+    bi.bmiHeader.biHeight = -EMBLEM_PX; /* top-down */
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    dc = GetDC(NULL);
+    g_emblem = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
+    ReleaseDC(NULL, dc);
+    if (g_emblem && bits) memcpy(bits, data, EMBLEM_PX * EMBLEM_PX * 4);
+}
+
+static void draw_emblem(HDC dc, int x, int y, int s) {
+    HDC mdc;
+    HBITMAP old;
+    BLENDFUNCTION bf;
+    load_emblem();
+    if (!g_emblem) return;
+    mdc = CreateCompatibleDC(dc);
+    old = (HBITMAP)SelectObject(mdc, g_emblem);
+    bf.BlendOp = AC_SRC_OVER;
+    bf.BlendFlags = 0;
+    bf.SourceConstantAlpha = 255;
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    SetStretchBltMode(dc, HALFTONE);
+    AlphaBlend(dc, x, y, s, s, mdc, 0, 0, EMBLEM_PX, EMBLEM_PX, bf);
+    SelectObject(mdc, old);
+    DeleteDC(mdc);
 }
 
 static void paint_window(HWND h) {
@@ -263,15 +280,13 @@ static void paint_window(HWND h) {
     SetBkMode(dc, TRANSPARENT);
     oldf = (HFONT)SelectObject(dc, g_f_brand);
     SetTextCharacterExtra(dc, 2);
-    GetTextExtentPoint32W(dc, L"FELONIOUS ", 10, &word);
+    (void)word;
     SetTextColor(dc, C_INK);
-    TextOutW(dc, tx, 26, L"FELONIOUS", 9);
-    SetTextColor(dc, C_LIME);
-    TextOutW(dc, tx + word.cx, 26, L"FUNNERY", 7);
+    TextOutW(dc, tx, 26, L"ALFREDUS", 8);
     SetTextCharacterExtra(dc, 0);
     SelectObject(dc, g_f_brand_small);
-    SetTextColor(dc, C_MUTE);
-    TextOutW(dc, tx, 50, L"ROB RUN  //  PRIVATE BUILD", 26);
+    SetTextColor(dc, C_RED);
+    TextOutW(dc, tx, 50, L"À VOTRE SERVICE", 15);
     SelectObject(dc, oldf);
 
     pen = CreatePen(PS_SOLID, 1, C_LINE);
@@ -293,7 +308,7 @@ static void paint_window(HWND h) {
     oldf = (HFONT)SelectObject(dc, g_f_brand_small);
     SetTextColor(dc, C_MUTE);
     SetTextCharacterExtra(dc, 2);
-    TextOutW(dc, 24, rc.bottom - 26, L"FELONIOUS FUNNERY", 17);
+    TextOutW(dc, 24, rc.bottom - 26, L"ALFREDUS", 8);
     SetTextCharacterExtra(dc, 0);
     SelectObject(dc, oldf);
 
@@ -365,7 +380,7 @@ static void create_window(HINSTANCE inst, const wchar_t* title) {
     int x = (GetSystemMetrics(SM_CXSCREEN) - w) / 2;
     int y = (GetSystemMetrics(SM_CYSCREEN) - h) / 2;
     g_wnd = CreateWindowExW(WS_EX_APPWINDOW, L"RobRunAioLauncher",
-                            title ? title : L"Felonious Funnery",
+                            title ? title : L"Alfredus",
                             WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
                             x, y, w, h, NULL, NULL, inst, NULL);
     if (g_wnd) {
@@ -1493,7 +1508,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show) {
 
     HANDLE single = CreateMutexW(NULL, TRUE, L"Global\\RobRunAIO");
     if (single && GetLastError() == ERROR_ALREADY_EXISTS) {
-        MessageBoxW(NULL, L"Felonious Funnery is already running.", L"Felonious Funnery",
+        MessageBoxW(NULL, L"Alfredus is already running.", L"Alfredus",
                     MB_ICONINFORMATION | MB_OK);
         return 0;
     }
@@ -1503,11 +1518,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show) {
         if (masq_child) {
             exe_base_name(title, _countof(title));
         } else {
-            wcsncpy_s(title, _countof(title), L"Felonious Funnery  \u2014  Rob Run", _TRUNCATE);
+            wcsncpy_s(title, _countof(title), L"Alfredus", _TRUNCATE);
         }
         create_window(inst, title);
     }
-    log_add(L"Felonious Funnery  \u2014  Rob Run%s", selftest ? L" (selftest)" : L"");
+    log_add(L"Alfredus%s", selftest ? L" (selftest)" : L"");
 
     /* Run after the payload folder exists so the findings land in aio.log. */
     check_virtualization(ignore_vbs, selftest);

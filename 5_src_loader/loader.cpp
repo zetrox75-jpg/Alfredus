@@ -1,4 +1,4 @@
-﻿/* loader.cpp - Felonious Funnery public loader.
+﻿/* loader.cpp - Alfredus public loader.
  *
  * Key-free build: no license server, no key field, no cached credentials.
  * It finds RobRunAIO.exe beside itself (or in payload\) and starts it elevated.
@@ -178,10 +178,10 @@ static void paint_ui(HWND hwnd) {
     g.SetSmoothingMode(SmoothingModeAntiAlias);
     g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
 
-    LinearGradientBrush bg(Point(0, 0), Point(0, rc.bottom), Color(255, 12, 15, 20), Color(255, 8, 9, 13));
+    LinearGradientBrush bg(Point(0, 0), Point(0, rc.bottom), Color(255, 10, 11, 16), Color(255, 4, 5, 7));
     g.FillRectangle(&bg, 0, 0, rc.right, rc.bottom);
 
-    SolidBrush lime_glow(Color(20, 165, 255, 54));
+    SolidBrush lime_glow(Color(26, 255, 47, 58));
     g.FillEllipse(&lime_glow, rc.right - S(230), -S(110), S(300), S(300));
     SolidBrush purple_glow(Color(24, 155, 92, 255));
     g.FillEllipse(&purple_glow, -S(130), rc.bottom - S(230), S(340), S(340));
@@ -194,9 +194,9 @@ static void paint_ui(HWND hwnd) {
     g.DrawLine(&divider, (REAL)S(24), (REAL)S(78), (REAL)(rc.right - S(24)), (REAL)S(78));
 
     RectF button((REAL)S(32), (REAL)S(190), (REAL)(rc.right - S(64)), (REAL)S(64));
-    Color fill = g_busy ? Color(255, 120, 140, 90)
-               : g_hover ? Color(255, 190, 255, 110)
-               : Color(255, 165, 255, 54);
+    Color fill = g_busy ? Color(255, 150, 40, 48)
+               : g_hover ? Color(255, 255, 90, 100)
+               : Color(255, 255, 47, 58);
     round_rect(g, button, (float)S(10), fill, Color(0, 0, 0, 0));
 
     HDC hdc = g.GetHDC();
@@ -204,16 +204,12 @@ static void paint_ui(HWND hwnd) {
 
     HFONT old = (HFONT)SelectObject(hdc, g_f_brand);
     SetTextCharacterExtra(hdc, S(2));
-    SIZE words = {};
-    GetTextExtentPoint32W(hdc, L"FELONIOUS ", 10, &words);
     SetTextColor(hdc, RGB(245, 245, 247));
-    draw_text(hdc, S(76), S(26), L"FELONIOUS");
-    SetTextColor(hdc, RGB(165, 255, 54));
-    draw_text(hdc, S(76) + words.cx, S(26), L"FUNNERY");
+    draw_text(hdc, S(76), S(26), L"ALFREDUS");
     SetTextCharacterExtra(hdc, 0);
     SelectObject(hdc, g_f_brand_small);
-    SetTextColor(hdc, RGB(146, 152, 165));
-    draw_text(hdc, S(76), S(50), L"ROB RUN  //  PUBLIC BUILD");
+    SetTextColor(hdc, RGB(255, 47, 58));
+    draw_text(hdc, S(76), S(50), L"À VOTRE SERVICE");
 
     SelectObject(hdc, g_f_eyebrow);
     SetTextColor(hdc, RGB(146, 152, 165));
@@ -227,7 +223,7 @@ static void paint_ui(HWND hwnd) {
     DrawTextW(hdc, g_status.c_str(), -1, &sr, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX);
 
     SelectObject(hdc, g_f_button);
-    SetTextColor(hdc, RGB(8, 9, 13));
+    SetTextColor(hdc, RGB(255, 255, 255));
     SIZE label = {};
     GetTextExtentPoint32W(hdc, L"LAUNCH", 6, &label);
     int bx = (int)button.X + ((int)button.Width - label.cx) / 2;
@@ -241,7 +237,7 @@ static void paint_ui(HWND hwnd) {
     SelectObject(hdc, g_f_brand_small);
     SetTextColor(hdc, RGB(146, 152, 165));
     SetTextCharacterExtra(hdc, S(2));
-    draw_text(hdc, S(24), rc.bottom - S(30), L"FELONIOUS FUNNERY");
+    draw_text(hdc, S(24), rc.bottom - S(30), L"ALFREDUS");
     SIZE right = {};
     GetTextExtentPoint32W(hdc, L"PUBLIC BUILD", 12, &right);
     draw_text(hdc, rc.right - S(24) - right.cx, rc.bottom - S(30), L"PUBLIC BUILD");
@@ -334,7 +330,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
     int w = 560, h = 430;
     int x = (GetSystemMetrics(SM_CXSCREEN) - w) / 2;
     int y = (GetSystemMetrics(SM_CYSCREEN) - h) / 2;
-    g_hwnd = CreateWindowExW(0, wc.lpszClassName, L"Felonious Funnery  \u2014  Rob Run",
+    g_hwnd = CreateWindowExW(0, wc.lpszClassName, L"Alfredus",
                              WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
                              x, y, w, h, nullptr, nullptr, inst, nullptr);
     if (!g_hwnd) return 1;

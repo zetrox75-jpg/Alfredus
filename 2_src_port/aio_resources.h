@@ -11,4 +11,6 @@
 #define AIO_RCDATA_OVERLAY  103   /* RobRunPort.exe     - the overlay          */
 #define AIO_RCDATA_WEBVIEW2 104   /* WebView2Loader.dll - required beside exe  */
 
+#define IDR_EMBLEM_BGRA     301   /* brand logo, 64x64 premultiplied BGRA      */
+
 #endif
